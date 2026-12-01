@@ -1,0 +1,14 @@
+node_modules
+dist
+.img2threejs
+.shots
+shots
+sculpt
+__pycache__/
+*.py[cod]
+*.blend1
+.env
+.env.*
+*.log
+.DS_Store
+Thumbs.db
