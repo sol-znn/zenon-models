@@ -17,11 +17,11 @@ const app = $('#app')
 app.innerHTML = `
   <header class="top">
     <div class="brand"><span class="mark"></span>Zenon models</div>
-    <span class="count mono"></span>
-    <button class="pill toggle unfin" aria-pressed="false"><span class="ico"></span>Unfinished</button>
   </header>
   <p class="intro">Models of the Network of Momentum, built in Blender from Syrius and drawn new.</p>
-  <nav class="styles" aria-label="Style"></nav>
+  <div class="controls">
+    <button class="pill toggle unfin" aria-pressed="false"><span class="ico"></span><span class="label">Show unfinished</span></button>
+  </div>
   <main class="grid"></main>
   <div class="viewer" hidden>
     <div class="vstage"></div>
@@ -55,18 +55,21 @@ $('.close').append(icon(X))
 
 const gallery = new Gallery()
 const viewer = new Viewer($('.vstage'))
-let filter: string = 'original'
 
 let showUnfinished = false
 try {
   showUnfinished = localStorage.getItem('show-unfinished') === '1'
 } catch {}
 const visible = () => MODELS.filter((m) => showUnfinished || !m.unfinished)
+const unfinishedCount = MODELS.filter((m) => m.unfinished).length
 function paintToggle() {
   const b = $('.unfin')
   b.setAttribute('aria-pressed', String(showUnfinished))
   b.classList.toggle('on', showUnfinished)
   b.querySelector('.ico')!.replaceChildren(icon(showUnfinished ? Eye : EyeOff))
+  b.querySelector('.label')!.textContent = showUnfinished
+    ? `Showing unfinished (${unfinishedCount})`
+    : `Show unfinished (${unfinishedCount})`
 }
 paintToggle()
 $('.unfin').onclick = () => {
@@ -119,34 +122,18 @@ function renderGrid() {
   const grid = $('.grid')
   gallery.clear()
   grid.innerHTML = ''
-  pills($('.styles'), filter, true, (id) => {
-    filter = id
-    renderGrid()
-  })
-  if (filter === 'all') {
-    grid.className = 'grid all'
-    for (const def of visible()) {
-      const sec = document.createElement('section')
-      sec.innerHTML = `<h3></h3><div class="strip"></div>`
-      sec.querySelector('h3')!.textContent = def.name
-      const strip = sec.querySelector('.strip')!
-      for (const s of STYLES) strip.append(card(def, s, true))
-      grid.append(sec)
-    }
-  } else {
-    grid.className = 'grid fams'
-    for (const f of FAMILIES) {
-      const defs = visible().filter((m) => m.family === f.id)
-      if (!defs.length) continue
-      const sec = document.createElement('section')
-      sec.innerHTML = `<h3></h3><div class="row"></div>`
-      sec.querySelector('h3')!.textContent = f.name
-      const row = sec.querySelector('.row')!
-      for (const def of defs) row.append(card(def, styleById(filter), false))
-      grid.append(sec)
-    }
+  grid.className = 'grid fams'
+  const baseStyle = styleById('original')
+  for (const f of FAMILIES) {
+    const defs = visible().filter((m) => m.family === f.id)
+    if (!defs.length) continue
+    const sec = document.createElement('section')
+    sec.innerHTML = `<h3></h3><div class="row"></div>`
+    sec.querySelector('h3')!.textContent = f.name
+    const row = sec.querySelector('.row')!
+    for (const def of defs) row.append(card(def, baseStyle, false))
+    grid.append(sec)
   }
-  $('.count').textContent = `${visible().length} × ${STYLES.length}`
 }
 
 let current: { def: ModelDef; style: Style } | null = null
